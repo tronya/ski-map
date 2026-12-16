@@ -14,8 +14,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 import { PHONE } from './perf.js';
 // Skiers are off for now (they did not look good); set skiers > 0 to bring them back.
 const BUDGET = PHONE
-  ? { trees: 700, lit: 50, skiers: 0, huts: 8, stars: 1500, spark: 34, fps: 30, dpr: 1.5, skierMs: 80, mist: 6 }
-  : { trees: 1500, lit: 140, skiers: 0, huts: 16, stars: 2600, spark: 64, fps: 60, dpr: 2, skierMs: 45, mist: 10 };
+  ? { trees: 700, skiers: 0, huts: 8, stars: 1500, spark: 34, fps: 30, dpr: 1.5, skierMs: 80, mist: 6 }
+  : { trees: 1500, skiers: 0, huts: 16, stars: 2600, spark: 64, fps: 60, dpr: 2, skierMs: 45, mist: 10 };
 
 const BULB = ['#ff4d4d', '#ffd34d', '#4dd2ff', '#7dff6a', '#ff7ad9'];
 const JACKET = ['#ff4d4d', '#ffd34d', '#4dd2ff', '#ff7ad9', '#7dff6a', '#ff9a3c', '#ffffff', '#b48cff'];
@@ -268,8 +268,10 @@ function placeTrees(features, lifts, seed, n) {
   }
   if (trees.length > n) { const keep = n / trees.length; trees = trees.filter(() => rnd() < keep); }
 
-  // The big decorated tree near the bottom of the longest lift.
-  const longest = [...lifts].sort((a, b) => b.geo.length - a.geo.length)[0];
+  // The big decorated tree in the resort centre: by the lift bottom nearest the middle of all lift bottoms.
+  const bases = lifts.map((l) => xy(l.geo.path[0]));
+  const mid = bases.length ? [bases.reduce((a, p) => a + p[0], 0) / bases.length, bases.reduce((a, p) => a + p[1], 0) / bases.length] : [0, 0];
+  const longest = lifts.map((l, i) => [Math.hypot(bases[i][0] - mid[0], bases[i][1] - mid[1]), l]).sort((a, b) => a[0] - b[0])[0]?.[1];
   let big = null;
   if (longest) {
     const base = xy(longest.geo.path[0]), next = xy(longest.geo.path[1] || longest.geo.path[0]);
@@ -543,14 +545,15 @@ export function createWinter(map) {
     const { trees, big, o, kx: okx } = placeTrees(r.data.features, r.lifts, r.id, BUDGET.trees);
     frame0 = { o, kx: okx };
 
-    // Decorate the trees nearest to lift bottoms and lit runs.
-    const anchors = r.lifts.map((l) => l.geo.path[0]);
-    for (const f of r.data.features) if (f.properties.kind === 'piste' && (f.properties.lit === true || f.properties.lit === 'true') && f.geometry.type === 'LineString') f.geometry.coordinates.forEach((c, i) => i % 3 === 0 && anchors.push(c));
-    const kx = Math.cos(lat * RAD) * M;
-    const score = (c) => anchors.reduce((m, a) => Math.min(m, Math.hypot((c[0] - a[0]) * kx, (c[1] - a[1]) * M)), Infinity);
-    const ranked = trees.map((t, i) => [score(t.c), i]).sort((a, b) => a[0] - b[0]).slice(0, BUDGET.lit);
-    for (const [, i] of ranked) trees[i].lit = true;
-    if (big) { big.lit = true; trees.push(big); }
+    // Only one or two festive trees, in the resort centre: the big one, plus the nearest ordinary
+    // spruce at least 25 m away from it. All the other spruces stay plain.
+    if (big) {
+      const kx = Math.cos(lat * RAD) * M;
+      const dist = (c) => Math.hypot((c[0] - big.c[0]) * kx, (c[1] - big.c[1]) * M);
+      const pair = trees.map((t, i) => [dist(t.c), i]).filter(([d]) => d >= 25 && d <= 250).sort((a, b) => a[0] - b[0])[0];
+      if (pair) trees[pair[1]].lit = true;
+      big.lit = true; trees.push(big);
+    }
     allTrees = trees;
     pruneUntil = performance.now() + 60e3; lastPrune = 0; job = null; seenFeat = new Set();
     buildTrees();
