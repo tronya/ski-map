@@ -17,6 +17,8 @@ import { RESORTS, resortPath } from './resorts.js';
 translateDom();
 
 const $ = (s) => document.querySelector(s);
+// Text from OpenStreetMap (names, refs, tags) goes into HTML strings: escape it so it can only ever be text.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -314,9 +316,9 @@ function addLayers() {
       return;
     }
     const len = Math.round(measure(coords).length);
-    popup(e.lngLat, `<h4>${T('Run {n}', { n: p.label })}${p.name && p.name !== p.label ? ` · ${p.name}` : ''}</h4>
+    popup(e.lngLat, `<h4>${esc(T('Run {n}', { n: p.label }))}${p.name && p.name !== p.label ? ` · ${esc(p.name)}` : ''}</h4>
       <div class="lns"><i style="background:${p.color}">${DIFF[p.diff].label}</i>${p.lit === true || p.lit === 'true' ? `<i style="background:#ffc14d">${T('lit at night')}</i>` : ''}</div>
-      ${p.grooming ? `<div class="row">${T('Grooming')} <b>${p.grooming}</b></div>` : ''}
+      ${p.grooming ? `<div class="row">${T('Grooming')} <b>${esc(p.grooming)}</b></div>` : ''}
       <div class="row">${T('Segment length')} <b>${T('{n} m', { n: len })}</b></div>
       ${profileHTML(profile(coords), p.diff === 'advanced' ? '#f2f2ee' : p.color)}`);
   });
@@ -352,10 +354,10 @@ function pxDist(pt, coords) {
 let lastPop = null; // one popup at a time
 const popup = (at, html) => { lastPop?.remove(); return (lastPop = new mapboxgl.Popup({ offset: 10 }).setLngLat(at).setHTML(`<div class="pop">${html}</div>`).addTo(map)); };
 function liftPopup(l) {
-  return `<h4>${liftName(l)}</h4><div class="lns"><i style="background:${LIFT_COLOR}">${liftType(l)}</i></div>
+  return `<h4>${esc(liftName(l))}</h4><div class="lns"><i style="background:${LIFT_COLOR}">${esc(liftType(l))}</i></div>
     <div class="row">${T('Length')} <b>${T('{n} m', { n: Math.round(l.geo.length) })}</b></div>
-    ${l.capacity ? `<div class="row">${T('Capacity')} <b>${T('{n} people/h', { n: l.capacity })}</b></div>` : ''}
-    ${l.occupancy ? `<div class="row">${T('Seats')} <b>${l.occupancy}</b></div>` : ''}`;
+    ${l.capacity ? `<div class="row">${T('Capacity')} <b>${esc(T('{n} people/h', { n: l.capacity }))}</b></div>` : ''}
+    ${l.occupancy ? `<div class="row">${T('Seats')} <b>${esc(l.occupancy)}</b></div>` : ''}`;
 }
 function liftType(l) {
   return T(l.type.replace(/_/g, ' '));
@@ -638,8 +640,8 @@ function fillTargets() {
   const keep = toSel.value;
   const places = routePlaces();
   toSel.innerHTML = `<option value="">${T('Choose where to go…')}</option><option value="tap">${T('A point I tap on the map')}</option>`
-    + (places.length ? `<optgroup label="${T('Places')}">${places.map((pl, i) => `<option value="place:${i}">${pl.name}</option>`).join('')}</optgroup>` : '')
-    + `<optgroup label="${T('Runs (start of the run)')}">${runList().map((r, i) => `<option value="run:${i}">${T('Run {n}', { n: r.label })}${r.name ? ` · ${r.name}` : ''}</option>`).join('')}</optgroup>`;
+    + (places.length ? `<optgroup label="${T('Places')}">${places.map((pl, i) => `<option value="place:${i}">${esc(pl.name)}</option>`).join('')}</optgroup>` : '')
+    + `<optgroup label="${T('Runs (start of the run)')}">${runList().map((r, i) => `<option value="run:${i}">${esc(T('Run {n}', { n: r.label }))}${r.name ? ` · ${esc(r.name)}` : ''}</option>`).join('')}</optgroup>`;
   if ([...toSel.options].some((o) => o.value === keep)) toSel.value = keep;
 }
 function askGps() {
@@ -725,7 +727,7 @@ function planRoute() {
   drawRoute(coords, fromPt, target.at || graph.nodes[r.end]);
   const nLifts = r.steps.filter((s) => s.kind === 'lift').length;
   const total = walkIn + r.len + walkOut;
-  const row = (ic, nm, mt) => `<li>${ic}<span class="nm">${nm}</span><span class="mt">${mt}</span></li>`;
+  const row = (ic, nm, mt) => `<li>${ic}<span class="nm">${esc(nm)}</span><span class="mt">${mt}</span></li>`;
   const rows = [];
   if (walkIn > 15) rows.push(row('<span class="ic">🚶</span>', fromMode === 'gps' ? T('From you to the nearest run or lift') : T('To the nearest run or lift'), meters(walkIn)));
   // Pieces of the same run or lift in a row read as one step; slivers under 20 m between them are dropped.
@@ -1027,7 +1029,7 @@ function renderSheet(part) {
   if (!sheetOpen) return;
   // Lifts from OpenStreetMap: type and length. Tap to fly there.
   $('[data-lift-list]').innerHTML = [...lifts].sort((a, b) => liftName(a).localeCompare(liftName(b), 'en', { numeric: true })).map((l) =>
-    `<button data-lift="${lifts.indexOf(l)}"><span class="sw dash" style="border-color:${LIFT_COLOR}"></span><span class="nm">${liftName(l)}</span><span class="mt">${liftType(l)} · ${fmtLen(l.geo.length)}</span></button>`).join('');
+    `<button data-lift="${lifts.indexOf(l)}"><span class="sw dash" style="border-color:${LIFT_COLOR}"></span><span class="nm">${esc(liftName(l))}</span><span class="mt">${esc(liftType(l))} · ${fmtLen(l.geo.length)}</span></button>`).join('');
   // Forecast (Open-Meteo): today and three days ahead.
   const days = w?.days || [];
   $('[data-forecast]').innerHTML = days.length
@@ -1035,7 +1037,7 @@ function renderSheet(part) {
     : `<p class="lst-note">${T('Forecast unavailable.')}</p>`;
   const runs = runList();
   $('[data-run-list]').innerHTML = runs.length
-    ? runs.map((r, i) => `<button data-run="${i}"><span class="no" style="background:${DIFF[r.diff].color}">${r.label}</span><span class="nm">${r.name || T('{level} run', { level: DIFF[r.diff].label })}${r.lit ? ' ☾' : ''}</span><span class="mt">${fmtLen(r.len)}</span></button>`).join('')
+    ? runs.map((r, i) => `<button data-run="${i}"><span class="no" style="background:${DIFF[r.diff].color}">${esc(r.label)}</span><span class="nm">${esc(r.name || T('{level} run', { level: DIFF[r.diff].label }))}${r.lit ? ' ☾' : ''}</span><span class="mt">${fmtLen(r.len)}</span></button>`).join('')
       + (runs.some((r) => r.label.startsWith('#')) ? `<p class="lst-note">${T("Numbers with # are the map's own: OpenStreetMap has no number for those runs.")}</p>` : '')
     : `<p class="lst-note">${T('No runs in OpenStreetMap.')}</p>`;
   const cams = resort.cams || [];
