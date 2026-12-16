@@ -179,12 +179,18 @@ const diffOf = (p) => (DIFF[p.difficulty] ? (p.difficulty === 'expert' ? 'advanc
 const liftName = (l) => { const n = l.name || l.ref; return !n ? T('Lift {n}', { n: l.key }) : /^\d+\w?$/.test(n) ? T('Lift {n}', { n }) : n; };
 
 const cache = {};
+let loadSeq = 0;
+// Loads a resort and installs it into the shared state (data, lifts, cabins, VIEW, 3D, winter, webcams).
+// Only the newest call installs anything: if another load started while this one was fetching
+// (the user switched resort before the first file arrived), this one resolves to null and changes nothing.
 async function load(r = resort) {
+  const seq = ++loadSeq;
   if (!cache[r.id]) {
     const res = await fetch(r.file);
     if (!res.ok) throw new Error(`${r.file.split('/').pop()}: HTTP ${res.status}`);
     cache[r.id] = await res.json();
   }
+  if (seq !== loadSeq || r !== resort) return null; // stale: a newer load owns the state now
   data = cache[r.id];
   numberRuns(data);
   lifts.length = 0;
@@ -955,8 +961,9 @@ async function switchResort(id) {
   renderResorts();
   setResortUrl();
   const mine = (loading = load(resort));
-  try { await mine; } catch (err) { if (loading === mine) showLoadError(err); return; }
-  if (loading !== mine) return; // a newer switch won
+  let d;
+  try { d = await mine; } catch (err) { if (loading === mine) showLoadError(err); return; }
+  if (!d || loading !== mine) return; // a newer switch won
   renderLegend();
   renderInfo();
   if (ready) {
@@ -965,6 +972,10 @@ async function switchResort(id) {
     map.getSource('lift-3d').setData(solids3d);
     map.getSource('cables').setData(cables3d);
     map.getSource('chairs-3d').setData(empty());
+    applyFilter();
+  } else if (styleReady) {
+    // The first load was overtaken by this switch, so nobody has added the layers yet.
+    addLayers();
     applyFilter();
   }
   winter?.stopIntro();
@@ -1112,12 +1123,18 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 setInterval(refreshWeather, 10 * 60e3);
 applyLight();
 renderMenu();
-load().then(() => {
+// The first load goes through `loading` too, so a resort switch made before it finishes wins:
+// then this one only starts the loops, and the switch installs its own resort.
+const first = (loading = load());
+first.then((d) => {
+  if (!d || loading !== first) return;
   refreshWeather();
   renderLegend();
   if (map && resort.view !== VIEW) map.jumpTo(VIEW);
   if (styleReady) { addLayers(); applyFilter(); }
-  tick();
-  setInterval(tick, 2000);
-  requestAnimationFrame(frame);
-}).catch(showLoadError);
+}, (err) => { if (loading === first) showLoadError(err); })
+  .then(() => {
+    tick();
+    setInterval(tick, 2000);
+    requestAnimationFrame(frame);
+  });
