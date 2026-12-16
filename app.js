@@ -481,7 +481,7 @@ function snowSpec(k) {
   };
 }
 const SNOW_MODES = ['auto', 'on', 'off'];
-let snowMode = 'auto';
+let snowMode = 'on'; // default: snow always falls; "auto" follows the real weather, "off" hides it
 try { const m = localStorage.getItem('ski-map:snow-mode'); if (SNOW_MODES.includes(m)) snowMode = m; } catch {}
 function applySnow() {
   const k = snowMode === 'on' ? Math.max(snowing(), 0.7) : snowMode === 'off' ? 0 : snowing();
