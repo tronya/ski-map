@@ -1,0 +1,50 @@
+# Deploys the ski map to GitHub Pages at https://tronya.github.io/ski-map/ (this repo's name is the path).
+# Settings come from Actions secrets and variables (Settings -> Secrets and variables -> Actions) and are
+# written into config.js at deploy time, so no value lives in the repository. Same names as in .env.example.
+# Needs: Settings -> Pages -> Source = "GitHub Actions".
+name: Deploy Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build config.js from Actions secrets and variables
+        env:
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        run: |
+          [ -n "$MAPBOX_TOKEN" ] || echo "::warning::MAPBOX_TOKEN secret is not set; the map will be empty"
+          [ -n "$GA_MEASUREMENT_ID" ] || echo "::warning::GA_MEASUREMENT_ID variable is not set; no Google Analytics"
+          python3 scripts/site_config.py > config.js
+
+      - name: Build sitemap.xml for search engines
+        run: python3 scripts/sitemap.py > sitemap.xml
+
+      - name: Remove repo-only files
+        run: rm -rf .git .github .env.example .gitignore serve.py scripts README.md
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

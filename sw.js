@@ -2,12 +2,12 @@
 // (the satellite map itself needs a connection).
 // - This site's files: answer from the cache at once and refresh it in the background (the next visit gets updates).
 //   On localhost it is network first, so a reload always shows the latest code while working on it.
-// - /config.js (map token): network first.
+// - config.js (map token): network first.
 // - Mapbox GL JS/CSS: the URL carries the version, so cache first.
-const CACHE = 'ski-map-v18';
+const CACHE = 'ski-map-v19';
 const MAPBOX_LIB = ['https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js', 'https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css'];
 const SHELL = [
-  './', './index.html', './app.js', './route.js', './lifts3d.js', './winter.js', './day.js', './perf.js', './i18n.js', './runs.js', './resorts.js', './models/spruce.glb', './style.css', './manifest.webmanifest',
+  './', './index.html', './app.js', './route.js', './lifts3d.js', './winter.js', './day.js', './perf.js', './i18n.js', './runs.js', './resorts.js', './models/spruce.glb', './style.css', './manifest.webmanifest', './analytics.js',
   './fonts/inter-latin.woff2', './pistes.geojson', './resorts/drahobrat.geojson', './resorts/goro.geojson', './resorts/plai.geojson', './resorts/pylypets.geojson',
   './drahobrat/', './goro/', './plai/', './pylypets/', // each resort's own page (scripts/ski_map_pages.py)
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -35,11 +35,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => put(req, res))));
     return;
   }
-  // Only this site's own files (and /config.js with the public map token). Map tiles and weather go straight to the network.
+  // Only the map's own files under /ski-map/ (config.js with the public map token included). Map tiles and weather go straight to the network.
   if (url.origin !== location.origin) return;
-  if (!url.pathname.startsWith('/ski-map/') && url.pathname !== '/config.js') return;
+  if (!url.pathname.startsWith('/ski-map/')) return;
   const page = url.pathname.endsWith('/');
-  if (DEV || url.pathname === '/config.js') {
+  if (DEV || url.pathname === '/ski-map/config.js') {
     e.respondWith(fetch(req).then((res) => put(req, res)).catch(() => fromCache(req, page)));
     return;
   }

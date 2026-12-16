@@ -10,7 +10,7 @@ import { RESORTS, resortPath } from '../resorts.js';
 import { numberRuns } from '../runs.js';
 import { buildGraph, nearestNode } from '../route.js';
 
-const config = await import('../../config.js').then((m) => m.default || {}, () => ({}));
+const config = await import('../config.js').then((m) => m.default || {}, () => ({}));
 const TOKEN = config.MAPBOX_TOKEN || '';
 const MAP_URL = new URL('../', import.meta.url); // /ski-map/
 

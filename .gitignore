@@ -1,0 +1,17 @@
+# Editor and OS noise
+.DS_Store
+.vscode/
+.idea/
+*.bak
+
+# Settings: your values live in .env (copy .env.example); config.js is generated from them
+.env
+.env.*
+!.env.example
+config.js
+
+# Python
+__pycache__/
+
+# Built at deploy time (scripts/sitemap.py)
+sitemap.xml

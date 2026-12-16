@@ -2,7 +2,7 @@
 // Mapbox map. Only real data: OpenStreetMap, the terrain, Open-Meteo weather. Nothing is simulated (no queues or lift status).
 
 // Mapbox token comes from MAPBOX_TOKEN: the Actions secret on deploy, .env locally (via serve.py).
-const config = await import('../config.js').then((m) => m.default || {}, () => ({}));
+const config = await import('./config.js').then((m) => m.default || {}, () => ({}));
 const TOKEN = config.MAPBOX_TOKEN || '';
 
 import { buildGraph, findRoute, nearestNode } from './route.js';
