@@ -928,6 +928,33 @@ $('[data-menu]').addEventListener('change', (e) => {
 });
 menuReady = true;
 
+/* ---------- offline ---------- */
+// The service worker keeps the app, the resort data and the map tiles this phone has already loaded (30 days at most,
+// as Mapbox allows; see sw.js). Runs, lifts, routes and GPS need no network, so in the mountains only unseen map is missing.
+const TILES = 'ski-map-tiles';
+async function renderOffline() {
+  const info = $('[data-offline-info]'), btn = $('[data-offline-clear]');
+  if (!info || !('caches' in window)) return;
+  let n = 0, mb = 0;
+  try {
+    const c = await caches.open(TILES);
+    n = (await c.keys()).length;
+    mb = ((await navigator.storage?.estimate?.())?.usage || 0) / 1e6;
+  } catch {}
+  info.textContent = n ? T('{n} map tiles you looked at, {mb} MB on this device. Kept 30 days.', { n, mb: Math.round(mb) })
+    : T('Look around the resort while online: the map you see is kept for 30 days.');
+  btn.disabled = !n;
+}
+$('[data-offline-clear]').addEventListener('click', async () => {
+  try { await caches.delete(TILES); } catch {}
+  renderOffline();
+});
+$('[data-menu-open]').addEventListener('click', renderOffline);
+const offlineNote = () => toast(T('No internet. The map you saw before still shows; routes and GPS work.'));
+window.addEventListener('offline', offlineNote);
+if (!navigator.onLine) offlineNote();
+window.addEventListener('online', () => toast(T('Back online.')));
+
 /* ---------- loop ---------- */
 const clockEl = $('[data-clock]');
 const clockFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Kyiv' });
