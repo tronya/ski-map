@@ -75,7 +75,7 @@ try { lite = localStorage.getItem('ski-map:lite') === 'on'; } catch {}
 const setting = (k, def) => { try { const v = localStorage.getItem(`ski-map:${k}`); return v == null ? def : v === 'on'; } catch { return def; } };
 const saveSetting = (k, on) => { try { localStorage.setItem(`ski-map:${k}`, on ? 'on' : 'off'); } catch {} };
 const BLD_OPACITY = ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 0.92];
-let buildingsOn = setting('buildings', true), lifts3dOn = setting('lifts3d', true), snowyOn = setting('snowy', true);
+let buildingsOn = setting('buildings', true), lifts3dOn = setting('lifts3d', true), snowyOn = setting('snowy', true), steepOn = setting('steep', false);
 let menuReady = false; // the menu below draws itself once all the settings it shows exist
 const CABIN_MS = PHONE ? 200 : 100; // how often moving cabins are sent to the map (each send redraws it)
 const BLD_DAY = '#d8d6d0', BLD_NIGHT = '#59606d';
@@ -294,6 +294,9 @@ function addLayers() {
   map.addLayer({ id: 'bk-piste-area', type: 'fill', source: 'bk', filter: ['==', ['get', 'kind'], 'piste-area'], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.1 } });
   map.addLayer({ id: 'bk-piste-case', type: 'line', source: 'bk', filter: ['all', pistes, ['==', ['get', 'diff'], 'advanced']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#111', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 5, 14, 8, 16, 12] } });
   map.addLayer({ id: 'bk-piste', type: 'line', source: 'bk', filter: pistes, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 14, 5.5, 16, 9], 'line-opacity': 0.95 } });
+  // Steepness from the terrain, as a thinner line over each run so its difficulty colour stays visible at the edges.
+  map.addSource('steep', { type: 'geojson', data: empty() });
+  map.addLayer({ id: 'bk-steep', type: 'line', source: 'steep', filter: pistes, layout: { 'line-cap': 'round', 'line-join': 'round', visibility: steepOn ? 'visible' : 'none' }, paint: { 'line-color': STEEP_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.6, 14, 3, 16, 5] } });
   map.addLayer({ id: 'bk-lift', type: 'line', source: 'bk', filter: liftsF, paint: { 'line-color': LIFT_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.5, 16, 3], 'line-dasharray': [3, 1.5] } });
   map.addLayer({ id: 'bk-station', type: 'circle', source: 'bk', filter: ['==', ['get', 'kind'], 'station'], paint: { 'circle-radius': 4, 'circle-color': '#d8d8d4', 'circle-stroke-color': '#111', 'circle-stroke-width': 1.5, 'circle-pitch-alignment': 'map' } });
   map.addLayer({ id: 'bk-lift-label', type: 'symbol', source: 'bk', filter: ['all', liftsF, ['any', ['has', 'ref'], ['has', 'name']]], layout: { 'symbol-placement': 'line-center', 'text-field': ['coalesce', ['get', 'ref'], ['get', 'name']], 'text-size': 11, 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'] }, paint: { 'text-color': '#111', 'text-halo-color': LIFT_COLOR, 'text-halo-width': 3 } });
@@ -315,6 +318,7 @@ function addLayers() {
   map.addLayer({ id: 'lamp-3d', type: 'fill-extrusion', source: 'lift-3d', minzoom: 13, filter: ['all', ['has', 'part'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-extrusion-color': ['match', ['get', 'part'], 'head', '#6b6f75', '#5b5f66'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-vertical-gradient': false } });
   map.addLayer({ id: 'chair-3d', type: 'fill-extrusion', source: 'chairs-3d', minzoom: 14, paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-vertical-gradient': false } });
 
+  map.on('idle', () => { if (steepOn && steepMissing) drawSteep(); });
   // One tap handler: of the runs and lifts near the tap, open the one whose line is closest.
   map.on('click', (e) => {
     if (routeOn) return;
@@ -390,7 +394,8 @@ function renderLegend() {
   const html = LEGEND.filter((d) => count[d]).map((d) => `<button data-diff="${d}" aria-pressed="${!hiddenDiff.has(d)}"><span class="sw" style="border-color:${DIFF[d].color}"></span><b>${count[d]}</b><span class="l">${T(`${DIFF[d].en} runs`)}</span></button>`).join('')
     + `<button data-diff="lift" aria-pressed="${!hiddenDiff.has('lift')}"><span class="sw dash" style="border-color:${LIFT_COLOR}"></span><b>${lifts.length}</b><span class="l">${T('Lifts')}</span></button>`
     + (isNight() ? `<p class="note">${count.lit ? T('☾ {n} run segments lit for night skiing', { n: count.lit }) : `☾ ${T('No runs marked as lit in OpenStreetMap')}`}</p>` : '')
-    + (resort.note ? `<p class="note">${T(resort.note)}</p>` : '');
+    + (resort.note ? `<p class="note">${T(resort.note)}</p>` : '')
+    + (steepOn ? `<p class="note steep-key">${T('Steepness from terrain')}<span class="ramp"></span><span class="ticks"><i>10%</i><i>20%</i><i>30%</i><i>40%</i><i>55%</i></span></p>` : '');
   $('[data-lines]').innerHTML = html;
   $('[data-lines-m]').innerHTML = html;
   renderSheet();
@@ -398,7 +403,7 @@ function renderLegend() {
 function applyFilter() {
   const shown = LEGEND.filter((d) => !hiddenDiff.has(d));
   const f = ['all', ['==', ['get', 'kind'], 'piste'], ['in', ['get', 'diff'], ['literal', shown]]];
-  for (const id of ['bk-piste', 'bk-piste-hit', 'bk-piste-label']) map.setFilter(id, f);
+  for (const id of ['bk-piste', 'bk-piste-hit', 'bk-piste-label', 'bk-steep']) map.setFilter(id, f);
   map.setFilter('bk-piste-area', ['all', ['==', ['get', 'kind'], 'piste-area'], ['in', ['get', 'diff'], ['literal', shown]]]);
   map.setFilter('bk-piste-case', ['all', f, ['==', ['get', 'diff'], 'advanced']]);
   const liftsShown = !hiddenDiff.has('lift');
@@ -534,6 +539,8 @@ function locate() {
 
 /* ---------- elevation profile ---------- */
 // Samples the 3D terrain along a line. Returns null until the terrain tiles there have loaded.
+// Steepness is the drop over at least ~40 m: the terrain data is too coarse for shorter pitches.
+const STEEP_WIN = 40;
 function profile(coords) {
   if (!map?.getTerrain()) return null;
   const l = measure(coords);
@@ -545,21 +552,70 @@ function profile(coords) {
     if (e == null) return null;
     pts.push([d, e]);
   }
-  return { pts, length: l.length };
+  // Steepest stretch: for each sample, the drop to the first sample at least STEEP_WIN further on.
+  let max = 0, steep = null;
+  for (let i = 0, j = 0; i < pts.length; i++) {
+    while (j < pts.length && pts[j][0] - pts[i][0] < STEEP_WIN) j++;
+    if (j === pts.length) break;
+    const g = Math.abs(pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]) * 100;
+    if (g > max) { max = g; steep = [pts[i][0], pts[j][0]]; }
+  }
+  return { pts, length: l.length, max, steep };
 }
 function profileHTML(pr, color) {
   if (!pr) return `<div class="row">${T('Elevation')} <b>${T('zoom in to load')}</b></div>`;
   const es = pr.pts.map((p) => p[1]);
   const lo = Math.min(...es), hi = Math.max(...es);
   const W = 220, H = 54, span = Math.max(hi - lo, 10);
-  const xy = pr.pts.map(([d, e]) => `${((d / pr.length) * W).toFixed(1)},${(H - 4 - ((e - lo) / span) * (H - 10)).toFixed(1)}`);
+  const x = (d) => ((d / pr.length) * W).toFixed(1);
+  const xy = pr.pts.map(([d, e]) => `${x(d)},${(H - 4 - ((e - lo) / span) * (H - 10)).toFixed(1)}`);
   const drop = hi - lo;
   const grade = pr.length ? Math.round((drop / pr.length) * 100) : 0;
-  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Elevation profile">
+  const st = pr.steep ? `<rect x="${x(pr.steep[0])}" y="0" width="${(x(pr.steep[1]) - x(pr.steep[0])).toFixed(1)}" height="${H}" fill="#e5352b" opacity=".3"/>` : '';
+  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Elevation profile">${st}
       <polygon points="0,${H} ${xy.join(' ')} ${W},${H}" fill="${color}" opacity=".18"/>
       <polyline points="${xy.join(' ')}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
     <div class="row">${T('Top / bottom')} <b>${T('{n} m', { n: `${Math.round(hi)} / ${Math.round(lo)}` })}</b></div>
-    <div class="row">${T('Vertical')} <b>${T('{n} m', { n: Math.round(drop) })} · ${T('{n}% avg', { n: grade })}</b></div>`;
+    <div class="row">${T('Vertical')} <b>${T('{n} m', { n: Math.round(drop) })} · ${T('{n}% avg', { n: grade })}</b></div>
+    ${pr.steep ? `<div class="row">${T('Steepest stretch')} <b class="steep">${T('{n}%', { n: Math.round(pr.max) })}</b></div>` : ''}
+    <div class="note">${T('Worked out from Mapbox terrain data, so short steep pitches come out flatter.')}</div>`;
+}
+
+/* ---------- steepness layer ---------- */
+// Colours each ~40 m piece of every run by its real slope. Only reads terrain tiles that are already loaded
+// (no extra downloads), so pieces whose terrain isn't there yet are filled in after the next camera move.
+const STEEP_COLOR = ['interpolate', ['linear'], ['get', 'g'], 10, '#5bd36a', 20, '#f2d43a', 30, '#f08a24', 40, '#e5352b', 55, '#8e2bd6'];
+let steepMissing = true;
+function steepData() {
+  steepMissing = false;
+  const out = [];
+  for (const f of data?.features || []) {
+    if (f.properties.kind !== 'piste' || f.geometry.type !== 'LineString') continue;
+    const l = measure(f.geometry.coordinates);
+    const n = Math.max(1, Math.round(l.length / STEEP_WIN));
+    let a = pointAt(l, 0), ea = map.queryTerrainElevation(a, { exaggerated: false });
+    for (let i = 1; i <= n; i++) {
+      const b = pointAt(l, (i / n) * l.length), eb = map.queryTerrainElevation(b, { exaggerated: false });
+      if (ea == null || eb == null) steepMissing = true;
+      else out.push({ type: 'Feature', properties: { kind: 'piste', diff: f.properties.diff, g: Math.abs(eb - ea) / (l.length / n) * 100 }, geometry: { type: 'LineString', coordinates: [a, b] } });
+      a = b; ea = eb;
+    }
+  }
+  return { type: 'FeatureCollection', features: out };
+}
+function drawSteep() {
+  if (!steepOn || !map?.getSource('steep')) return;
+  if (!map.getTerrain()) { steepMissing = false; toast(T('Steepness needs the 3D terrain: turn on 3D.')); return; }
+  map.getSource('steep').setData(steepData());
+}
+function setSteep(on) {
+  steepOn = on;
+  saveSetting('steep', on);
+  if (map?.getLayer('bk-steep')) map.setLayoutProperty('bk-steep', 'visibility', on ? 'visible' : 'none');
+  steepMissing = true;
+  if (on) drawSteep();
+  renderLegend();
+  renderMenu();
 }
 
 /* ---------- day / night ---------- */
@@ -819,6 +875,7 @@ $('.ctrls').addEventListener('click', (e) => {
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', String(on));
     map.setTerrain(on ? { source: 'dem', exaggeration: 1.45 } : null);
+    steepMissing = true;
     map.easeTo({ pitch: on ? VIEW.pitch : 0, duration: 900 });
   } else if (b.dataset.act === 'route') {
     routeOn ? closeRoute() : openRoute();
@@ -897,7 +954,7 @@ function renderMenu() {
   if (!m || !menuReady) return;
   const val = { lang: LANG, theme, light: lightMode, snow: snowMode };
   for (const seg of m.querySelectorAll('.seg[data-set]')) for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === val[seg.dataset.set]));
-  const on = { lifts3d: lifts3dOn, buildings: buildingsOn, decor, spin, snowy: snowyOn };
+  const on = { lifts3d: lifts3dOn, buildings: buildingsOn, decor, spin, snowy: snowyOn, steep: steepOn };
   for (const cb of m.querySelectorAll('input[data-set]')) cb.checked = !!on[cb.dataset.set];
 }
 $('[data-menu-open]').addEventListener('click', () => setMenu(true));
@@ -925,6 +982,7 @@ $('[data-menu]').addEventListener('change', (e) => {
   else if (cb.dataset.set === 'snowy') setSnowy(on);
   else if (cb.dataset.set === 'decor') setDecor(on);
   else if (cb.dataset.set === 'spin') spin = on;
+  else if (cb.dataset.set === 'steep') setSteep(on);
 });
 menuReady = true;
 
@@ -989,6 +1047,8 @@ async function switchResort(id) {
     map.getSource('lift-3d').setData(solids3d);
     map.getSource('cables').setData(cables3d);
     map.getSource('chairs-3d').setData(empty());
+    map.getSource('steep').setData(empty());
+    steepMissing = true;
     applyFilter();
   } else if (styleReady) {
     // The first load was overtaken by this switch, so nobody has added the layers yet.
