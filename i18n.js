@@ -131,6 +131,12 @@ const UK = {
   // toasts
   'Location is blocked for this site. Allow it in the browser settings.': 'Геолокацію для цього сайту заблоковано. Дозволь її в налаштуваннях браузера.',
   'Could not get your location.': 'Не вдалося визначити, де ти.',
+  'Offline map': 'Мапа без інтернету',
+  'Delete': 'Видалити',
+  '{n} map tiles you looked at, {mb} MB on this device. Kept 30 days.': 'Збережено {n} шматків мапи, які ти переглядав, {mb} МБ на пристрої. Зберігаються 30 днів.',
+  'Look around the resort while online: the map you see is kept for 30 days.': 'Переглянь курорт, поки є інтернет: побачена мапа збережеться на 30 днів.',
+  'No internet. The map you saw before still shows; routes and GPS work.': 'Немає інтернету. Мапа, яку ти вже бачив, показується; маршрути й GPS працюють.',
+  'Back online.': 'Інтернет знову є.',
   'The map ran out of memory and is reloading…': 'Мапі забракло пам’яті, перезавантажуємо…',
   'Slow device ({n} fps): decorations and 3D buildings off. Turn them back on in the menu.': 'Пристрій не встигає ({n} к/с): прикраси й 3D-будинки вимкнено. Увімкнути знову можна в меню.',
   'Happy New Year! 🎆': 'З Новим роком! 🎆',
