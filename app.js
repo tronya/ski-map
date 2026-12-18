@@ -524,13 +524,39 @@ function locate() {
     const btn = $('[data-act="locate"]');
     geo.on('trackuserlocationstart', () => btn.setAttribute('aria-pressed', 'true'));
     geo.on('trackuserlocationend', () => btn.setAttribute('aria-pressed', 'false'));
-    geo.on('error', (e) => { btn.setAttribute('aria-pressed', 'false'); toast(e.code === 1 ? T('Location is blocked for this site. Allow it in the browser settings.') : T('Could not get your location.')); });
+    geo.on('geolocate', (pos) => gpsAccuracy(pos.coords.accuracy));
+    geo.on('error', (e) => { btn.setAttribute('aria-pressed', 'false'); toast(gpsError(e.code)); });
     map.once('idle', () => geo.trigger());
     map.triggerRepaint();
     return;
   }
   geo.trigger();
 }
+// Tells once when GPS gets worse than ~50 m, so a dot or route that looks off is explained.
+let gpsBad = false;
+function gpsAccuracy(acc) {
+  const bad = acc > 50;
+  if (bad && !gpsBad) toast(T('Weak GPS signal: your position may be off by {n} m.', { n: Math.round(acc) }));
+  gpsBad = bad;
+}
+function gpsError(code) {
+  return code === 1 ? T('Location is blocked for this site. Allow it in the browser settings.')
+    : code === 3 ? T('GPS is taking too long. Tap ◎ to try again.')
+    : T('Lost the GPS signal. Tap ◎ to try again.');
+}
+// Watching GPS in a hidden tab only drains the battery: stop it, and pick it up again on return.
+// shortcut: reads the control's private _watchState (no public getter in mapbox-gl v3), recheck on a mapbox-gl upgrade.
+let geoResume = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopGps();
+    geoResume = !!geo && geo._watchState !== 'OFF';
+    if (geoResume) { if (geo._watchState === 'BACKGROUND') geo.trigger(); geo.trigger(); } // BACKGROUND → ACTIVE_LOCK → OFF
+  } else {
+    if (routeOn && fromMode === 'gps') askGps();
+    if (geoResume) { geoResume = false; geo.trigger(); }
+  }
+});
 
 /* ---------- elevation profile ---------- */
 // Samples the 3D terrain along a line. Returns null until the terrain tiles there have loaded.
@@ -661,20 +687,40 @@ function fillTargets() {
     + `<optgroup label="${T('Runs (start of the run)')}">${runList().map((r, i) => `<option value="run:${i}">${esc(T('Run {n}', { n: r.label }))}${r.name ? ` · ${esc(r.name)}` : ''}</option>`).join('')}</optgroup>`;
   if ([...toSel.options].some((o) => o.value === keep)) toSel.value = keep;
 }
+// Follows you while the route panel is open: the route is planned again from where you are now.
+let gpsWatch = null;
 function askGps() {
   if (!navigator.geolocation) { setFromMode('tap'); toast(T('This browser cannot share your location. Tap where you start.')); return; }
   gpsAsked = true;
-  navigator.geolocation.getCurrentPosition(
-    (pos) => { if (fromMode !== 'gps') return; fromPt = [pos.coords.longitude, pos.coords.latitude]; planRoute(); },
-    (err) => { if (fromMode !== 'gps') return; setFromMode('tap'); toast(err.code === 1 ? T('Location is blocked for this site. Tap where you start.') : T('Could not get your location. Tap where you start.')); },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+  stopGps();
+  let had = false;
+  gpsWatch = navigator.geolocation.watchPosition(
+    (pos) => {
+      if (fromMode !== 'gps') return;
+      const at = [pos.coords.longitude, pos.coords.latitude];
+      gpsAccuracy(pos.coords.accuracy);
+      had = true;
+      if (fromPt && gap(fromPt, at) < 20) return; // GPS jitter: not worth planning again
+      fromPt = at;
+      planRoute();
+    },
+    (err) => {
+      if (fromMode !== 'gps') return;
+      if (err.code === 1 || !had) { stopGps(); setFromMode('tap'); toast(err.code === 1 ? T('Location is blocked for this site. Tap where you start.') : T('Could not get your location. Tap where you start.')); }
+      else toast(gpsError(err.code)); // signal lost mid-run: keep watching, the last route stays on the map
+    },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 },
   );
+}
+function stopGps() {
+  if (gpsWatch != null) navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch = null;
 }
 function setFromMode(m) {
   fromMode = m;
   fromSel.value = m;
   fromPt = null;
-  if (m === 'gps') askGps();
+  if (m === 'gps') askGps(); else stopGps();
   planRoute();
 }
 function openRoute() {
@@ -689,6 +735,7 @@ function openRoute() {
 }
 function closeRoute() {
   routeOn = false;
+  stopGps();
   routeEl.hidden = true;
   $('[data-act="route"]')?.setAttribute('aria-pressed', 'false');
   drawRoute([], null, null);
