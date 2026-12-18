@@ -33,6 +33,8 @@ const UK = {
   'On the map': 'На мапі',
   '3D lifts': '3D-підйомники',
   'Pylons, cables and chairs': 'Опори, троси й крісла',
+  'Snowy landscape': 'Засніжені гори',
+  'Mountains and forest under snow': 'Гори й ліс під снігом',
   'Buildings': 'Будинки',
   '3D buildings from OpenStreetMap': '3D-будинки з OpenStreetMap',
   'Trees and decorations': 'Ялинки й прикраси',
