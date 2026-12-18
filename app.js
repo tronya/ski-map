@@ -75,10 +75,21 @@ try { lite = localStorage.getItem('ski-map:lite') === 'on'; } catch {}
 const setting = (k, def) => { try { const v = localStorage.getItem(`ski-map:${k}`); return v == null ? def : v === 'on'; } catch { return def; } };
 const saveSetting = (k, on) => { try { localStorage.setItem(`ski-map:${k}`, on ? 'on' : 'off'); } catch {} };
 const BLD_OPACITY = ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 0.92];
-let buildingsOn = setting('buildings', true), lifts3dOn = setting('lifts3d', true);
+let buildingsOn = setting('buildings', true), lifts3dOn = setting('lifts3d', true), snowyOn = setting('snowy', true);
 let menuReady = false; // the menu below draws itself once all the settings it shows exist
 const CABIN_MS = PHONE ? 200 : 100; // how often moving cabins are sent to the map (each send redraws it)
 const BLD_DAY = '#d8d6d0', BLD_NIGHT = '#59606d';
+// Map colours for day/night, plain or snowy. Snowy: Mapbox has no winter imagery, so the satellite is lifted towards
+// white, meadows and forest get a snow veil, and shadows turn cold blue.
+function look(night, snowy) {
+  const p = {
+    sat: { 'raster-saturation': night ? -0.95 : snowy ? -0.92 : -0.82, 'raster-contrast': snowy ? -0.05 : 0.18, 'raster-brightness-max': night ? 0.3 : snowy ? 1 : 0.78, 'raster-brightness-min': snowy && !night ? 0.46 : 0.04 },
+    green: snowy ? { 'fill-color': night ? '#6a7894' : '#eef4fb', 'fill-opacity': ['match', ['get', 'class'], 'wood', 0.28, 0.55] } : { 'fill-color': '#7c9a3a', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.1, 13, 0.18] },
+    shade: { 'hillshade-exaggeration': snowy ? 0.6 : 0.55, 'hillshade-shadow-color': snowy ? '#3a4a6a' : '#000000', 'hillshade-highlight-color': night ? '#5a6478' : '#ffffff', 'hillshade-accent-color': snowy ? '#5d6f92' : '#2a2a2a' },
+  };
+  const fog = { range: [1, 9], color: night ? '#0b0d12' : snowy ? '#c9d3df' : '#1a1c1f', 'high-color': night ? '#0d1220' : snowy ? '#7d8fa8' : '#24272c', 'horizon-blend': 0.12, 'space-color': night ? '#05070c' : '#0d0e0f', 'star-intensity': night ? 0.5 : 0 };
+  return { p, fog };
+}
 const CABIN_SPACING = { gondola: 140, chair_lift: 60, mixed_lift: 80, drag_lift: 45, 't-bar': 45, platter: 45, magic_carpet: 25, rope_tow: 30 };
 const LIFT_SPEED = { gondola: 5, chair_lift: 4.5, mixed_lift: 5, drag_lift: 3, 't-bar': 3, platter: 3, magic_carpet: 1, rope_tow: 2 };
 const WIND_LIMIT = { gondola: 18, chair_lift: 15, mixed_lift: 16 };
@@ -114,10 +125,10 @@ try {
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#111214' } },
-        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.82, 'raster-contrast': 0.18, 'raster-brightness-max': 0.78, 'raster-brightness-min': 0.04 } },
-        { id: 'green', type: 'fill', source: 'streets', 'source-layer': 'landuse', filter: ['match', ['get', 'class'], ['agriculture', 'grass', 'park', 'wood', 'scrub'], true, false], paint: { 'fill-color': '#7c9a3a', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.1, 13, 0.18] } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: look(false, snowyOn).p.sat },
+        { id: 'green', type: 'fill', source: 'streets', 'source-layer': 'landuse', filter: ['match', ['get', 'class'], ['agriculture', 'grass', 'park', 'wood', 'scrub'], true, false], paint: look(false, snowyOn).p.green },
         { id: 'water', type: 'fill', source: 'streets', 'source-layer': 'water', paint: { 'fill-color': '#0c1d2b', 'fill-opacity': 0.62 } },
-        { id: 'shade', type: 'hillshade', source: PHONE ? 'dem' : 'shade', paint: { 'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#2a2a2a' } },
+        { id: 'shade', type: 'hillshade', source: PHONE ? 'dem' : 'shade', paint: look(false, snowyOn).p.shade },
         { id: 'roads', type: 'line', source: 'streets', 'source-layer': 'road', filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'street'], true, false], paint: { 'line-color': '#ffffff', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.08, 14, 0.22], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.4, 15, 1.6] } },
         // OSM buildings from Mapbox Streets, extruded to their height (taller default where OSM has none), snowy roofs.
         { id: 'buildings', type: 'fill-extrusion', source: 'streets', 'source-layer': 'building', minzoom: 13, filter: ['all', ['!=', ['get', 'underground'], 'true'], ['!=', ['get', 'extrude'], 'false']], paint: { 'fill-extrusion-color': BLD_DAY, 'fill-extrusion-height': ['coalesce', ['get', 'height'], 7], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': BLD_OPACITY, 'fill-extrusion-vertical-gradient': true, 'fill-extrusion-ambient-occlusion-intensity': 0.35 }, layout: { visibility: buildingsOn ? 'visible' : 'none' } },
@@ -161,7 +172,7 @@ let styleReady = false;
 function setupMap() {
   styleReady = true;
   map.setTerrain({ source: 'dem', exaggeration: 1.45 });
-  map.setFog({ range: [1, 9], color: '#1a1c1f', 'high-color': '#24272c', 'horizon-blend': 0.12, 'space-color': '#0d0e0f', 'star-intensity': 0 });
+  map.setFog(look(false, snowyOn).fog);
   applySnow();
   applyLight();
   if (!data) return; // the data load below adds the layers once it arrives
@@ -570,14 +581,14 @@ let nightShown = null;
 function applyLight() {
   const night = isNight();
   renderMenu();
-  if (!map || !styleReady || night === nightShown) return;
-  nightShown = night;
+  if (!map || !styleReady || `${night}${snowyOn}` === nightShown) return;
+  nightShown = `${night}${snowyOn}`;
   winter?.setNight(night);
-  map.setPaintProperty('sat', 'raster-brightness-max', night ? 0.3 : 0.78);
-  map.setPaintProperty('sat', 'raster-saturation', night ? -0.95 : -0.82);
-  map.setPaintProperty('shade', 'hillshade-highlight-color', night ? '#5a6478' : '#ffffff');
+  winter?.setSnowy(snowyOn);
+  const { p, fog } = look(night, snowyOn);
+  for (const id in p) for (const k in p[id]) map.setPaintProperty(id, k, p[id][k]);
   map.setPaintProperty('buildings', 'fill-extrusion-color', night ? BLD_NIGHT : BLD_DAY);
-  map.setFog({ range: [1, 9], color: night ? '#0b0d12' : '#1a1c1f', 'high-color': night ? '#0d1220' : '#24272c', 'horizon-blend': 0.12, 'space-color': night ? '#05070c' : '#0d0e0f', 'star-intensity': night ? 0.5 : 0 });
+  map.setFog(fog);
   if (!ready) return;
   map.setPaintProperty('bk-piste', 'line-opacity', night ? ['case', ['==', ['get', 'lit'], true], 1, 0.4] : 0.95);
   map.setPaintProperty('lamp-3d', 'fill-extrusion-color', ['match', ['get', 'part'], 'head', night ? '#ffe3a1' : '#6b6f75', '#5b5f66']);
@@ -839,6 +850,11 @@ function setBuildings(on) {
   }
   renderMenu();
 }
+function setSnowy(on) {
+  snowyOn = on;
+  saveSetting('snowy', on);
+  applyLight();
+}
 function setLifts3d(on) {
   lifts3dOn = on;
   saveSetting('lifts3d', on);
@@ -881,7 +897,7 @@ function renderMenu() {
   if (!m || !menuReady) return;
   const val = { lang: LANG, theme, light: lightMode, snow: snowMode };
   for (const seg of m.querySelectorAll('.seg[data-set]')) for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === val[seg.dataset.set]));
-  const on = { lifts3d: lifts3dOn, buildings: buildingsOn, decor, spin };
+  const on = { lifts3d: lifts3dOn, buildings: buildingsOn, decor, spin, snowy: snowyOn };
   for (const cb of m.querySelectorAll('input[data-set]')) cb.checked = !!on[cb.dataset.set];
 }
 $('[data-menu-open]').addEventListener('click', () => setMenu(true));
@@ -906,6 +922,7 @@ $('[data-menu]').addEventListener('change', (e) => {
   const on = cb.checked;
   if (cb.dataset.set === 'lifts3d') setLifts3d(on);
   else if (cb.dataset.set === 'buildings') setBuildings(on);
+  else if (cb.dataset.set === 'snowy') setSnowy(on);
   else if (cb.dataset.set === 'decor') setDecor(on);
   else if (cb.dataset.set === 'spin') spin = on;
 });

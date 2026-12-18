@@ -372,7 +372,7 @@ function hutParts(c, rot, out) {
 export function createWinter(map) {
   const url = new URLSearchParams(location.search);
   const forceFireworks = url.has('fireworks');
-  let enabled = true, night = false, weather = null, installed = false;
+  let enabled = true, night = false, snowy = true, weather = null, installed = false;
   let resort = null; // { id, data, lifts, view }
   let lat = 48.4;
 
@@ -949,8 +949,9 @@ export function createWinter(map) {
     }
     map.setPaintProperty('xm-mist', 'circle-color', night ? '#7d8799' : '#dfe6ee');
     if (map.getLayer('xm-tree-model')) {
-      map.setPaintProperty('xm-tree-model', 'model-color', '#1a2440');
-      map.setPaintProperty('xm-tree-model', 'model-color-mix-intensity', night ? 0.55 : 0);
+      // Day: frost the spruces towards white so they look snow-covered; night: tint them dark blue.
+      map.setPaintProperty('xm-tree-model', 'model-color', night ? '#1a2440' : '#f2f6fc');
+      map.setPaintProperty('xm-tree-model', 'model-color-mix-intensity', night ? 0.55 : snowy ? 0.35 : 0);
     }
   }
   function applyEnabled() {
@@ -965,6 +966,7 @@ export function createWinter(map) {
   return {
     install, setResort, frame, startIntro, stopIntro,
     setNight(n) { if (n === night) return; night = n; skiers.length = 0; applyNight(); },
+    setSnowy(s) { if (s === snowy) return; snowy = s; applyNight(); },
     setWeather(w) { weather = w; },
     setEnabled(on) { enabled = on; applyEnabled(); },
     get fireworks() { return fireworksOn(); },
