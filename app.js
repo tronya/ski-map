@@ -318,7 +318,7 @@ function addLayers() {
   map.addLayer({ id: 'lamp-3d', type: 'fill-extrusion', source: 'lift-3d', minzoom: 13, filter: ['all', ['has', 'part'], ['==', ['geometry-type'], 'Polygon']], paint: { 'fill-extrusion-color': ['match', ['get', 'part'], 'head', '#6b6f75', '#5b5f66'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-vertical-gradient': false } });
   map.addLayer({ id: 'chair-3d', type: 'fill-extrusion', source: 'chairs-3d', minzoom: 14, paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-vertical-gradient': false } });
 
-  map.on('idle', () => { if (steepOn && steepMissing) drawSteep(); });
+  map.on('moveend', () => { if (steepOn && steepMissing) drawSteep(); }); // not 'idle': moving cabins and snow keep the map from ever going idle
   // One tap handler: of the runs and lifts near the tap, open the one whose line is closest.
   map.on('click', (e) => {
     if (routeOn) return;
