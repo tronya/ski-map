@@ -93,6 +93,12 @@ button { font: inherit; color: inherit; }
 .mapboxgl-ctrl-top-left .mapboxgl-ctrl-geolocate { display: none; }
 .mapboxgl-ctrl-top-left .mapboxgl-ctrl-group { display: none; }
 .pop .prof { display: block; width: 100%; height: 54px; margin: 8px 0 4px; }
+.pop .steep { color: #e5352b; }
+.pop .note { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+/* Steepness key: same stops as STEEP_COLOR in app.js */
+.lines .steep-key .ramp { display: block; height: 6px; margin: 5px 0 2px; border-radius: 3px; background: linear-gradient(90deg, #5bd36a, #f2d43a 22%, #f08a24 44%, #e5352b 67%, #8e2bd6); }
+.lines .steep-key .ticks { display: flex; justify-content: space-between; font-size: 10px; }
+.lines .steep-key i { font-style: normal; }
 
 /* Resort card */
 .info-btn { width: 30px; height: 30px; flex: none; margin-left: auto; border: 1px solid var(--edge); background: var(--glass-hi); color: var(--muted); border-radius: 50%; cursor: pointer; font: italic 600 13px Georgia, serif; }
@@ -288,6 +294,12 @@ button { font: inherit; color: inherit; }
 .seg button[aria-pressed="true"] { background: var(--fg); color: var(--on-fg); font-weight: 500; }
 .m-tog { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 2px; border-top: 1px solid var(--edge); cursor: pointer; }
 .m-tog span { display: flex; flex-direction: column; }
+.m-off { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--edge); }
+.m-off span { display: flex; flex-direction: column; }
+.m-off b { font-weight: 500; font-size: 13.5px; }
+.m-off small { color: var(--muted); font-size: 11.5px; }
+.m-off button { flex: none; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--glass-hi); color: var(--fg); cursor: pointer; font: inherit; font-size: 12.5px; }
+.m-off button:disabled { opacity: .4; cursor: default; }
 .m-tog b { font-weight: 500; font-size: 13.5px; }
 .m-tog small { color: var(--muted); font-size: 11.5px; }
 .m-tog input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 42px; height: 26px; margin: 0; border-radius: 13px; background: var(--edge); cursor: pointer; transition: background .15s; }
@@ -298,3 +310,25 @@ button { font: inherit; color: inherit; }
 .m-links { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--edge); }
 .m-links button, .m-links a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--fg); text-decoration: none; cursor: pointer; text-align: left; font-size: 14px; }
 .m-links button:hover, .m-links a:hover { background: var(--glass-hi); }
+
+/* First-launch guide (onboarding.js) */
+.onb { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) 16px calc(16px + var(--sab)); }
+.onb-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.onb-card { position: relative; width: min(360px, 100%); padding: 18px 18px 14px; background: var(--pop); color: var(--fg); }
+.onb-card h3 { margin: 10px 0 6px; font-size: 17px; font-weight: 500; }
+.onb-card p, .onb-card ol { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+.onb-card ol { padding-left: 20px; color: var(--fg); }
+.onb-card li + li { margin-top: 4px; }
+.onb-ico { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 6px; background: var(--glass-hi); text-align: center; }
+.onb-dots { display: flex; gap: 5px; }
+.onb-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--edge); }
+.onb-dots i.on { width: 16px; background: var(--fg); }
+.onb-btns { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.onb-btns button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 9px 12px; border-radius: 10px; min-height: 38px; }
+.onb-btns button:hover { color: var(--fg); background: var(--glass-hi); }
+.onb-btns .onb-main { background: var(--fg); color: var(--on-fg); font-weight: 500; }
+.onb-btns .onb-main:hover { background: var(--fg); color: var(--on-fg); opacity: .9; }
+/* The control the step talks about sits above the dark layer */
+.onb-lit { z-index: 41 !important; outline: 2px solid var(--fg); outline-offset: 3px; pointer-events: none; }
+.onb[data-pos="top"] { align-items: flex-start; }
+.onb[data-pos="bottom"] { align-items: flex-end; }
