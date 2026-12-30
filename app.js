@@ -1008,7 +1008,7 @@ $('[data-offline-clear]').addEventListener('click', async () => {
   renderOffline();
 });
 $('[data-menu-open]').addEventListener('click', renderOffline);
-const offlineNote = () => toast(T('No internet. The map you saw before still shows; routes and GPS work.'));
+const offlineNote = () => toast(T('No internet. The map you saw before still shows; runs, lifts and GPS work.'));
 window.addEventListener('offline', offlineNote);
 if (!navigator.onLine) offlineNote();
 window.addEventListener('online', () => toast(T('Back online.')));
