@@ -516,6 +516,9 @@ function toast(msg) {
 
 /* ---------- where am I ---------- */
 let geo = null;
+// Location blocked for the site: the control then disables itself silently, so say why ◎ does nothing.
+// shortcut: reads the private _supportsGeolocation like _watchState below, recheck on a mapbox-gl upgrade.
+const blocked = () => geo?._supportsGeolocation === false && (toast(gpsError(1)), true);
 function locate() {
   if (!map) return;
   if (!geo) {
@@ -523,14 +526,16 @@ function locate() {
     map.addControl(geo, 'top-left'); // its own button stays hidden; ours in .ctrls drives it
     const btn = $('[data-act="locate"]');
     geo.on('trackuserlocationstart', () => btn.setAttribute('aria-pressed', 'true'));
-    geo.on('trackuserlocationend', () => btn.setAttribute('aria-pressed', 'false'));
+    // Also ends when the map is dragged away from you (BACKGROUND): the dot still follows you then, so ◎ stays on.
+    geo.on('trackuserlocationend', () => btn.setAttribute('aria-pressed', String(geo._watchState === 'BACKGROUND')));
     geo.on('geolocate', (pos) => gpsAccuracy(pos.coords.accuracy));
-    geo.on('error', (e) => { btn.setAttribute('aria-pressed', 'false'); toast(gpsError(e.code)); });
-    map.once('idle', () => geo.trigger());
-    map.triggerRepaint();
+    geo.on('error', (e) => { btn.setAttribute('aria-pressed', String(geo._watchState !== 'OFF')); toast(gpsError(e.code)); }); // a blip keeps watching
+    // The control is ready only after its async permission check; not on 'idle', which never comes while cabins and snow move.
+    const go = () => blocked() || geo.trigger() || setTimeout(go, 100);
+    go();
     return;
   }
-  geo.trigger();
+  if (!blocked()) geo.trigger();
 }
 // Tells once when GPS gets worse than ~50 m, so a dot or route that looks off is explained.
 let gpsBad = false;
