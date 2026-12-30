@@ -93,6 +93,12 @@ button { font: inherit; color: inherit; }
 .mapboxgl-ctrl-top-left .mapboxgl-ctrl-geolocate { display: none; }
 .mapboxgl-ctrl-top-left .mapboxgl-ctrl-group { display: none; }
 .pop .prof { display: block; width: 100%; height: 54px; margin: 8px 0 4px; }
+.pop .steep { color: #e5352b; }
+.pop .note { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+/* Steepness key: same stops as STEEP_COLOR in app.js */
+.lines .steep-key .ramp { display: block; height: 6px; margin: 5px 0 2px; border-radius: 3px; background: linear-gradient(90deg, #5bd36a, #f2d43a 22%, #f08a24 44%, #e5352b 67%, #8e2bd6); }
+.lines .steep-key .ticks { display: flex; justify-content: space-between; font-size: 10px; }
+.lines .steep-key i { font-style: normal; }
 
 /* Resort card */
 .info-btn { width: 30px; height: 30px; flex: none; margin-left: auto; border: 1px solid var(--edge); background: var(--glass-hi); color: var(--muted); border-radius: 50%; cursor: pointer; font: italic 600 13px Georgia, serif; }
