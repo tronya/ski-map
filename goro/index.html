@@ -64,6 +64,7 @@
     <h5 data-i18n="On the map">On the map</h5>
     <label class="m-tog"><span><b data-i18n="3D lifts">3D lifts</b><small data-i18n="Pylons, cables and chairs">Pylons, cables and chairs</small></span><input type="checkbox" data-set="lifts3d"></label>
     <label class="m-tog"><span><b data-i18n="Snowy landscape">Snowy landscape</b><small data-i18n="Mountains and forest under snow">Mountains and forest under snow</small></span><input type="checkbox" data-set="snowy"></label>
+    <label class="m-tog"><span><b data-i18n="Run steepness">Run steepness</b><small data-i18n="Colour runs by their real slope">Colour runs by their real slope</small></span><input type="checkbox" data-set="steep"></label>
     <label class="m-tog"><span><b data-i18n="Buildings">Buildings</b><small data-i18n="3D buildings from OpenStreetMap">3D buildings from OpenStreetMap</small></span><input type="checkbox" data-set="buildings"></label>
     <label class="m-tog"><span><b data-i18n="Trees and decorations">Trees and decorations</b><small data-i18n="Spruces, garlands, sky, chimney smoke">Spruces, garlands, sky, chimney smoke</small></span><input type="checkbox" data-set="decor"></label>
     <label class="m-tog"><span><b data-i18n="Orbit camera">Orbit camera</b><small data-i18n="Slowly turn around the resort">Slowly turn around the resort</small></span><input type="checkbox" data-set="spin"></label>
@@ -76,7 +77,8 @@
   <div class="glass ctrls">
     <button data-act="3d" aria-pressed="true" data-i18n-title="Toggle 3D terrain" title="Toggle 3D terrain">3D</button>
     <button data-act="locate" aria-pressed="false" data-i18n-title="Where am I" title="Where am I">◎</button>
-    <button data-act="route" aria-pressed="false" data-i18n-title="My route" title="My route">⇢</button>
+    <!-- hidden for now: routing does not work online yet; remove `hidden` to bring it back -->
+    <button data-act="route" hidden aria-pressed="false" data-i18n-title="My route" title="My route">⇢</button>
     <button data-act="day" aria-pressed="false" data-i18n-title="My day: record your track, runs and vertical" title="My day: record your track, runs and vertical">●</button>
     <button data-act="reset" data-i18n-title="Reset view" title="Reset view">⌂</button>
   </div>
@@ -114,5 +116,6 @@
 
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js" integrity="sha384-6n2K1DrzgWGGSk27MMcdlTM9vJMWP+SZztsVIlnZ2UIApwUc+mJq8Ql2Z9g+QopV" crossorigin="anonymous"></script>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./onboarding.js"></script>
 </body>
 </html>
