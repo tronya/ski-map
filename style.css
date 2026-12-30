@@ -298,3 +298,25 @@ button { font: inherit; color: inherit; }
 .m-links { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--edge); }
 .m-links button, .m-links a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--fg); text-decoration: none; cursor: pointer; text-align: left; font-size: 14px; }
 .m-links button:hover, .m-links a:hover { background: var(--glass-hi); }
+
+/* First-launch guide (onboarding.js) */
+.onb { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) 16px calc(16px + var(--sab)); }
+.onb-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.onb-card { position: relative; width: min(360px, 100%); padding: 18px 18px 14px; background: var(--pop); color: var(--fg); }
+.onb-card h3 { margin: 10px 0 6px; font-size: 17px; font-weight: 500; }
+.onb-card p, .onb-card ol { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+.onb-card ol { padding-left: 20px; color: var(--fg); }
+.onb-card li + li { margin-top: 4px; }
+.onb-ico { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 6px; background: var(--glass-hi); text-align: center; }
+.onb-dots { display: flex; gap: 5px; }
+.onb-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--edge); }
+.onb-dots i.on { width: 16px; background: var(--fg); }
+.onb-btns { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.onb-btns button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 9px 12px; border-radius: 10px; min-height: 38px; }
+.onb-btns button:hover { color: var(--fg); background: var(--glass-hi); }
+.onb-btns .onb-main { background: var(--fg); color: var(--on-fg); font-weight: 500; }
+.onb-btns .onb-main:hover { background: var(--fg); color: var(--on-fg); opacity: .9; }
+/* The control the step talks about sits above the dark layer */
+.onb-lit { z-index: 41 !important; outline: 2px solid var(--fg); outline-offset: 3px; pointer-events: none; }
+.onb[data-pos="top"] { align-items: flex-start; }
+.onb[data-pos="bottom"] { align-items: flex-end; }
