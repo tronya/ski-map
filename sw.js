@@ -6,7 +6,7 @@
 //   On localhost it is network first, so a reload always shows the latest code while working on it.
 // - config.js (map token): network first.
 // - Mapbox GL JS/CSS: the URL carries the version, so cache first.
-const CACHE = 'ski-map-v29';
+const CACHE = 'ski-map-v30';
 const TILES = 'ski-map-tiles'; // survives app updates; the page reads its size and can empty it
 const TILE_DAYS = 30, TILE_MAX = 4000; // ~4000 satellite and terrain tiles is a few hundred MB at most
 // The pages load these with integrity= hashes (SRI): when the version changes, update the hashes in index.html

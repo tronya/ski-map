@@ -138,6 +138,9 @@ const UK = {
   // toasts
   'Location is blocked for this site. Allow it in the browser settings.': 'Геолокацію для цього сайту заблоковано. Дозволь її в налаштуваннях браузера.',
   'Could not get your location.': 'Не вдалося визначити, де ти.',
+  'Weak GPS signal: your position may be off by {n} m.': 'Слабкий сигнал GPS: позиція може бути неточною на {n} м.',
+  'GPS is taking too long. Tap ◎ to try again.': 'GPS довго не відповідає. Натисни ◎, щоб спробувати ще раз.',
+  'Lost the GPS signal. Tap ◎ to try again.': 'Сигнал GPS втрачено. Натисни ◎, щоб спробувати ще раз.',
   'Offline map': 'Мапа без інтернету',
   'Delete': 'Видалити',
   '{n} map tiles you looked at, {mb} MB on this device. Kept 30 days.': 'Збережено {n} шматків мапи, які ти переглядав, {mb} МБ на пристрої. Зберігаються 30 днів.',
